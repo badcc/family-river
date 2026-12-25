@@ -30,11 +30,11 @@ function Places({ p }) {
 
 const Path = ({ n }) => <ul className="path">{wayDown(n).map(m => <li key={m}><a href={`#a-${real(m)}`}>{short(P.get(m))}<small>{P.get(m).status === 'living' ? 'living' : P.get(m).b}</small></a></li>)}</ul>;
 
-export function Card({ n, onMap }) {
-  const card = useRef(null), p = P.get(n), stories = storiesOf(n), came = crossingsOf(n), folks = parents(n);
+export function Card({ n, onMap, arrival }) {
+  const card = useRef(null), landing = useRef(null), p = P.get(n), stories = storiesOf(n), came = crossingsOf(n), folks = parents(n);
   const stay = e => { const m = onMap && e.target.closest('a[href^="#a-"]'); if (m) { e.preventDefault(); location.hash = m.getAttribute('href').replace('#a-', 'map-'); } };   // a person chosen on the map opens on the map
   /* on a small screen the card lies below the view, and scrolling the two brings it up over the view */
-  useLayoutEffect(() => { card.current.parentNode.scrollTop = 0; }, []);
+  useLayoutEffect(() => { card.current.parentNode.scrollTop = 0; if (arrival) landing.current?.scrollIntoView(); }, [arrival]);
   const lift = () => { const both = card.current.parentNode; both.scrollTo({ top: both.scrollTop > card.current.offsetTop / 2 ? 0 : card.current.offsetTop, behavior: isCalm() ? 'auto' : 'smooth' }); };
   return <aside className="card" ref={card} aria-label={p.name} onClick={stay}>
     <div className="paper">
@@ -48,7 +48,7 @@ export function Card({ n, onMap }) {
       {p.bio && <><Html text={p.bio} /><h3>From the records</h3></>}
       <p><Record text={p.sum} /></p>
       {stories.length > 0 && <><h3>Stories</h3>{stories.map(s => <a key={s.id} className="go" href={`#story-${s.id}`}>{s.title}<small>{s.year}</small></a>)}</>}
-      {came.length > 0 && <><h3>{ARRIVALS.heading}</h3>{came.map((c, i) => <details key={i}><summary>{c.title}<small>{c.when}</small></summary>
+      {came.length > 0 && <><h3 ref={landing} className="landing">{ARRIVALS.heading}</h3>{came.map((c, i) => <details key={i} open={arrival}><summary>{c.title}<small>{c.when}</small></summary>
         <table><tbody>{[['When', c.when], ['From', c.origin], ['Journey', c.how], ['How sure', SURE[c.sure]]].map(([k, v]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table><Html text={c.html} /></details>)}</>}
       <Places p={p} />
       {folks.length > 0 && <><h3>Parents</h3>{folks.map(m => <a key={m} className="go" href={`#a-${real(m)}`}>{P.get(m).name}<small>{P.get(m).rel}, {dates(P.get(real(m)))}</small></a>)}</>}

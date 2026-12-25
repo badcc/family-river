@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ALL, CROSSINGS, MODES, P, STORIES, colour, dates, isCalm, nameParts, real, strands } from './data.js';
+import { ALL, CROSSINGS, MODES, P, STORIES, colour, dates, isCalm, nameParts, real, short, strands } from './data.js';
 import { ends, layout, nearest, size, spotOn } from './layout.js';
 import { useSize } from './hooks.js';
 
@@ -70,12 +70,17 @@ export function River({ n, whole, mode, only }) {
   const [at, onScroll] = useGlide(plan, box);
   const water = useMemo(() => at && ribbons(plan, at, runs, only), [at, runs, only]);
   const step = plan?.scale > 3 ? 25 : 100, years = []; if (plan) for (let t = Math.ceil((plan.top + 4) / step) * step; plan.y(t) < plan.height; t += step) years.push(t);
-  const tap = e => { const r = e.currentTarget.getBoundingClientRect(), m = nearest(plan, e.clientX - r.left, e.clientY - r.top); if (m) location.hash = `a-${real(m)}`; };
+  const ships = at ? CROSSINGS.filter(c => plan.mine.has(c.n)).map(c => [c, spotOn(plan, at, c.p, c.year)]).filter(([, s]) => s) : [];
+  const tap = e => {                                          // a ship under the finger, or else a thread
+    if (e.target.closest('a')) return;
+    const r = e.currentTarget.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, far = ([, s]) => Math.hypot(s[0] - x, s[1] - y), ship = ships.filter(s => far(s) < 16).sort((a, b) => far(a) - far(b))[0], m = nearest(plan, x, y);
+    if (ship) location.hash = `a-${ship[0].n}-arrival`; else if (m) location.hash = `a-${real(m)}`;
+  };
   const still = at === plan?.at, dots = (keep, r) => ALL.filter(keep).map(p => at.get(p.n)).map(({ x, y }) => `M${r1(x - r)} ${r1(y)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join('');
   const named = new Set(plan?.names);
   return <div className="river" ref={box} onScroll={onScroll}>
     {at && <div className="water" style={{ height: plan.height }}>
-      <svg width={W} height={plan.height} onClick={tap} role="img" aria-label="Every thread begins at a birth and runs down, child by child, to today.">
+      <svg width={W} height={plan.height} onClick={tap} role="group" aria-label="Every thread begins at a birth and runs down, child by child, to today.">
         <g className="years">{years.map(t => <path key={t} d={`M0 ${r1(plan.y(t))}H${W}`} />)}</g>
         <path className="bank" d={water.banks} /><path className="bank near" d={water.banks} />
         {water.paths.map(([k, d]) => <path key={k} d={d} fill={`var(${k.slice(0, -2)})`} opacity={k.endsWith('0') ? .22 : 1} />)}
@@ -86,9 +91,7 @@ export function River({ n, whole, mode, only }) {
           <path className="dot guess" d={dots(p => plan.mine.has(p.n) && !named.has(p.n) && p.est, 2.4)} />
           <path className="speck" d={STORIES.filter(s => plan.mine.has(s.n)).map(s => spotOn(plan, at, s.p, s.year)).filter(Boolean).map(([x, y]) => `M${r1(x)} ${r1(y)}h.01`).join('')} />
         </>}
-        {still && <>
-          {CROSSINGS.filter(c => plan.mine.has(c.n)).map((c, i) => { const s = spotOn(plan, at, c.p, c.year); return s && <path key={i} className="ship" opacity={PALE[c.sure]} transform={`translate(${r1(s[0])} ${r1(s[1])})`} d={`M0 0${SHIP}`} />; })}
-        </>}
+        {still && ships.map(([c, [x, y]], i) => <a key={i} href={`#a-${c.n}-arrival`}><title>{`${short(c.p)}, ${c.when}`}</title><path className="ship" opacity={PALE[c.sure]} transform={`translate(${r1(x)} ${r1(y)})`} d={`M0 0${SHIP}`} /></a>)}
       </svg>
       {plan.names.map(m => {
         const p = P.get(real(m)), { x, y, col } = at.get(m), me = m === n, { given, family, note } = nameParts(p), wide = me ? Math.min(190, col - 12) : Math.min(150, col - 4);

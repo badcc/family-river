@@ -10,12 +10,13 @@ export function useSize(ref) {
 }
 
 /* The address says what is on the page, so links and the back button need no code of their own:
-   #a-12 a person, #whole the whole river, #map, #map-12 a person on the map, #stories, #story-7 */
+   #a-12 a person, #whole the whole river, #map, #map-12 a person on the map, #stories, #story-7.
+   #a-12-arrival and #map-12-arrival open the person at their arrival */
 export const parse = () => {
-  const [, word, id] = location.hash.match(/^#([a-z]+)(?:-(\d+))?$/) || [], n = id && +id;
+  const [, word, id, arrival] = location.hash.match(/^#([a-z]+)(?:-(\d+)(-arrival)?)?$/) || [], n = id && +id;
   if (word === 'story' || word === 'stories') return { view: 'stories', story: n };
-  if (word === 'map') return { view: 'map', n };
-  return { view: 'river', n, whole: word === 'whole' };
+  if (word === 'map') return { view: 'map', n, arrival: !!arrival };
+  return { view: 'river', n, whole: word === 'whole', arrival: !!arrival };
 };
 export function useRoute() {
   const [route, set] = useState(parse);

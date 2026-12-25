@@ -81,7 +81,7 @@ const readInk = () => { const e = document.createElement('i'); root.append(e); f
 const draw = rested => { if (alive && W) drawMap(rested); }, ask = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; draw(); }); } };
 const tag = (cls, html, label, href) => { const a = document.createElement('a'); a.className = cls; a.innerHTML = html; a.href = href; if (label) a.setAttribute('aria-label', label); a.hidden = true; names.append(a); return a; };
 const everyone = ALL.filter(p => !p.same).sort((a, b) => a.n - b.n), nameOf = new Map(everyone.map(p => [p.n, tag('', esc(short(p)), '', `#map-${p.n}`)]));
-const pins = S.map(s => [s, tag('pin', PAGE, `Story: ${s.title}`, `#story-${s.id}`), whereIs(carrier(s.p, s.year), s.year)]), boats = C.map(c => [c, tag(`ship ${c.sure}`, SHIP, `Arrival: ${short(c.p)}, ${c.when}`, `#map-${c.n}`), carrier(c.p, c.year)]);
+const pins = S.map(s => [s, tag('pin', PAGE, `Story: ${s.title}`, `#story-${s.id}`), whereIs(carrier(s.p, s.year), s.year)]), boats = C.map(c => [c, tag(`ship ${c.sure}`, SHIP, `Arrival: ${short(c.p)}, ${c.when}`, `#map-${c.n}-arrival`), carrier(c.p, c.year)]);
 const choose = () => {
   colours = new Map(ALL.map(p => [p, ink[colour(p, mode)]])); path = new Set; way = []; lit = null;
   if (sel) { for (const m of places(sel)) for (const d of [m, ...wayDown(m)]) { path.add(real(d)); way.push(...P.get(d).legs); } lit = new Set(places(sel).flatMap(m => strands.get(m))); }

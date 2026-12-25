@@ -44,7 +44,7 @@ function MapView(props) {
 }
 
 function App() {
-  const { view, n, whole, story } = useRoute(), [paint, setPaint] = useState({ mode: 'line' });
+  const { view, n, whole, story, arrival } = useRoute(), [paint, setPaint] = useState({ mode: 'line' });
   const who = P.has(n) ? real(n) : view === 'river' ? 1 : undefined, onMap = view === 'map' && !!WORLD, tab = (name, href, on) => <a href={href} aria-current={on ? 'page' : undefined}>{name}</a>;
   return <>
     <header className="bar">
@@ -59,7 +59,7 @@ function App() {
         <River n={who || 1} whole={!!whole} {...paint} />
         <div className="jump">{(whole || who > 1) && <a href="#river">Back to {called(P.get(1))}</a>}{!whole && <a href="#whole">Whole river</a>}</div>
       </div>}
-      {view !== 'stories' && who && <Card key={who} n={who} onMap={onMap} />}
+      {view !== 'stories' && who && <Card key={who} n={who} onMap={onMap} arrival={arrival} />}
     </main>
   </>;
 }
