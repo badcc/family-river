@@ -13,17 +13,14 @@ const log = GITHUB_RUN_ID ? ` ([log](${GITHUB}/${repo}/actions/runs/${GITHUB_RUN
 
 const TASK = `# A request from the family
 
-Someone in the family wrote what is under "The conversation" below. Do what the last messages ask, and follow AGENTS.md.
+Someone in the family wrote "The conversation" below. Do what its last messages ask, the way AGENTS.md describes. If they only asked a question, just answer it.
 
-- If they asked a question, answer it. Not every request needs a change.
-- If they gave you a fact, a story or a correction, add it, and credit them by name. Look for records that support it.
-- If they want something researched, search well before you say that nothing was found.
 - You can't ask them anything while you work. Do what is clear, and end your reply with one question if you need to.
-- Files they sent are in \`.request/files/\`. Open each one. To keep one as evidence, copy it with \`cp\` into \`evidence/\` under a good name, and link it. If they mention a file that isn't there, ask them to add it on the website.
+- Files they sent are in \`.request/files/\`. Open each one. To keep one as evidence, copy it with \`cp\` into \`evidence/\` and link it. If they mention a file that isn't there, ask them to add it on the website.
 - Change only the family's documents and \`evidence/\`. A change to AGENTS.md, CLAUDE.md, FORMAT.md, README.md or \`.github/\` is refused, and everything else you did is lost with it.
 - Run \`family-river check .\` and fix what it says, until it ends with "all fine".
 
-Last of all, write your reply to \`.request/reply.md\`. Without that file, nothing you did is saved. It goes to the person who asked, who may never have seen a file or a table. In a few plain sentences, say what you changed or found, how sure it is, and what you couldn't find. No file names and no technical words.
+Last of all, write your reply to \`.request/reply.md\`. Without that file, nothing you did is saved. It goes to the person who asked, who may never have seen a file or a table. In a few plain sentences, say what you changed or found, how sure it is and why, and what you couldn't find. If the records don't support what they told you, say so kindly and clearly. No file names and no technical words.
 
 # The conversation
 `;
