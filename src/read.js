@@ -1,4 +1,4 @@
-/* Turns a family's files into what the page draws, and says what is wrong with them. The browser and the checks both
+/* Turns a family's files into what the page draws, and says what is wrong with them. The server and the checks both
    use this, so a family that passes the checks opens. FORMAT.md describes the files. */
 
 export const NEEDED = ['ancestors.csv'];

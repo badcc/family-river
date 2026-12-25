@@ -1,11 +1,7 @@
-/* The family, read from the files beside the page, and the facts every view needs about it. */
-import { NEEDED, OPTIONAL, read } from './read.js';
-
-const get = async url => { const r = await fetch(url); return r.ok ? r.text() : undefined; };
+/* The family, as the server read it from its files, and the facts every view needs about it. */
 async function load() {
-  const names = [...NEEDED, ...OPTIONAL], texts = await Promise.all(names.map(get));
-  const files = Object.fromEntries(names.map((n, i) => [n, texts[i]]).filter(([, t]) => t !== undefined));
-  const { data, errors } = read(files); if (!data) throw Error(errors.join('\n'));
+  const r = await fetch('family.json'); if (!r.ok) throw Error(await r.text());
+  const data = await r.json();
   return [data, Object.keys(data.places).length ? await fetch(new URL('world.json', import.meta.url)).then(r => r.json()) : null];
 }
 export const [DATA, WORLD] = await load().catch(e => { document.getElementById('root').textContent = `This family can't be shown. ${e.message}`; throw e; });

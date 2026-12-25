@@ -43,6 +43,10 @@ test('a request goes all the way', async t => {
   await until('the family is fetched', async () => (await get('')).includes('login.js'));
   assert.match(await get(''), /<script src="\/login.js"><\/script><meta name="requests"><link/);
 
+  assert.match(await get('a-4/'), /<script src="\/login.js"><\/script><link/, 'a view from one person has no box for requests');
+  assert.equal((await fetch(`${at}a-4/requests`)).status, 404);
+  assert.equal((await fetch(`${at}a-4`, { redirect: 'manual' })).headers.get('location'), 'a-4/');
+
   /* sending */
   assert.equal((await post('requests', '{}', { 'Sec-Fetch-Site': 'cross-site' })).status, 400);
   assert.match((await post('requests', JSON.stringify({ text: 'x' }))).error, /first name/);
@@ -71,7 +75,7 @@ test('a request goes all the way', async t => {
     edit(dir, ',1921,', ',1920,'); cpSync(join(dir, '.request/files/Grandpa-me.TXT'), join(dir, 'evidence/A4-note.txt')); edit(dir, 'Always open".', 'Always open". [A note](evidence/A4-note.txt).', 'stories.md');
     answer(dir, `Done. Changed in ${'a'.repeat(40)}.`);
   }).go();
-  await until('the change is live', async () => (await get('ancestors.csv')).includes(',1920,'));
+  await until('the change is live', async () => (await get('family.json')).includes('"b":1920'));
   assert.equal(await get('evidence/A4-note.txt'), 'a photo'); assert.equal(issues[0].state, 'closed');
   assert.match(sh(bare, 'log', '-1', '--format=%B', 'main'), /^Sue x y: He was born[\s\S]*Request: #1$/);
   assert(!sh(bare, 'ls-tree', '-r', '--name-only', 'main').includes('.request'));
@@ -89,18 +93,18 @@ test('a request goes all the way', async t => {
   assert.equal((await post('requests/1/undo')).status, 400);
   assert.equal((await post('requests/1/undo', undefined, { 'X-User': 'boss' })).n, 1); assert.equal(comments.at(-1).body, '/undo');
   await flow(1).undo();
-  await until('it is undone', async () => (await get('ancestors.csv')).includes(',1921,'));
+  await until('it is undone', async () => (await get('family.json')).includes('"b":1921'));
   assert(sh(bare, 'ls-tree', '-r', '--name-only', 'main').includes('ancestors.csv') && !sh(bare, 'ls-tree', '-r', '--name-only', 'main').includes('A4-note'));
   await flow(1).undo(); assert.match(bodies(), /no change to undo/);
 
   /* two at once: the second is redone on top of the first */
   const slow = flow(1, dir => { edit(dir, 'disliked mornings', 'loved evenings', 'bios.md'); answer(dir); });
   sh(work, 'pull', '-q', 'origin', 'main'); edit(work, 'every', 'every'.toUpperCase(), 'FORMAT.md'); sh(work, 'commit', '-qam', 'By hand'); sh(work, 'push', '-q', 'origin', 'main');
-  await slow.go(); await until('both are live', async () => (await get('bios.md')).includes('loved evenings')); assert.match(readFileSync(join(top, 'data/one/FORMAT.md'), 'utf8'), /EVERY/);
+  await slow.go(); await until('both are live', async () => (await get('family.json')).includes('loved evenings')); assert.match(readFileSync(join(top, 'data/one/FORMAT.md'), 'utf8'), /EVERY/);
 
   /* the newest version is broken, and then the history is rewritten: the site keeps what it has */
   sh(work, 'pull', '-q', 'origin', 'main'); edit(work, 'Peter Example,,,1950', 'Peter Example,,,195'); sh(work, 'commit', '-qam', 'Oops'); sh(work, 'push', '-q', 'origin', 'main');
-  await until('the owner is told', async () => /has a problem.*Born should be/.test((await list('boss')).trouble)); assert.equal((await list()).trouble, ''); assert.match(await get('ancestors.csv'), /Peter Example,,,1950/);
+  await until('the owner is told', async () => /has a problem.*Born should be/.test((await list('boss')).trouble)); assert.equal((await list()).trouble, ''); assert.match(await get('family.json'), /Peter Example[^}]*"b":1950,/);
   const kept = sh(join(top, 'data/one'), 'rev-parse', 'HEAD');
   sh(work, 'reset', '-q', '--hard', 'HEAD~4'); appendFileSync(join(work, 'bios.md'), '\nx\n'); sh(work, 'commit', '-qam', 'Rewritten'); sh(work, 'push', '-qf', 'origin', 'main');
   await until('the owner is told', async () => /was rewritten/.test((await list('boss')).trouble)); assert.equal(sh(join(top, 'data/one'), 'rev-parse', 'HEAD'), kept);

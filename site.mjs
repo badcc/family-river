@@ -66,7 +66,7 @@ createServer(async (req, res) => {
   if (!f || !rest.length) return f ? res.writeHead(302, { Location: f.home }).end() : reply(res, 404, 'Not found');
   if (!existsSync(join(f.folder, 'ancestors.csv'))) return reply(res, 503, 'Fetching the family from GitHub. Try again in a minute.');
   try {
-    if (rest[0] !== 'requests') return serveFamily(req, res, f.folder, rest.join('/'), `${HEAD}<meta name="requests">`);
+    if (rest[0] !== 'requests') return serveFamily(req, res, f.folder, rest.join('/'), HEAD + (rest[0] ? '' : '<meta name="requests">'));   // requests are about the whole family, so a view from one person has none
     reply(res, 200, JSON.stringify(await handleRequests(req, f, rest.slice(1), !!OWNER && req.headers['x-user'] === OWNER)), 'application/json');
   } catch (e) {
     if (!(e instanceof Refused)) console.error(`${f.name}: ${e.message}`);

@@ -35,6 +35,13 @@ The website shows the families, takes new versions from GitHub every minute, and
 1. Copy `.env.example` to `.env` and fill it in.
 2. `bin/deploy`
 
+Every person also has an address of their own: `/trees/one/a-4/` is the family as seen from A-4. It has them, everyone above them and the way down to A-1, without the husbands and wives on the way. Let someone open only that address, and nothing about the others is sent to them:
+
+- A text appears only if everyone it links to, as in A-5, is in the view. It can't tell when a text names someone without the number, so read a view before you send it.
+- People on the way down have their names, dates and places, but no texts.
+- There is no box for requests.
+- If cousins married and a line goes on outside the view, there is no such view.
+
 A new version that fails the checks isn't shown. The site keeps the one before it and tells `OWNER`.
 
 ## How a request travels
@@ -62,6 +69,6 @@ git -C one-restored push --force https://github.com/someone/one-family.git main
 
 ## Work on the app
 
-`npm install`, then `npm test`. The page is in `src/`, and `src/read.js` turns the files into what it draws. The browser and the checks both use it. Never put a real family's data in this repository.
+`npm install`, then `npm test`. The page is in `src/`, and `src/read.js` turns the files into what it draws. The server and the checks both use it. `view.mjs` leaves out what can't be seen from one person. Never put a real family's data in this repository.
 
 MIT license.
