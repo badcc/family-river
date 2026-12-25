@@ -1,0 +1,16 @@
+# The website. It joins the network of the login that stands in front of it, which finds it by name on port 8000.
+name: family-river
+services:
+  site:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    mem_limit: 220m
+    volumes: ["families:/data"]
+    networks:
+      login: { aliases: ["${LOGIN_ALIAS}"] }
+    logging: { options: { max-size: 1m, max-file: "3" } }
+networks:
+  login: { external: true, name: "${LOGIN_NETWORK}" }
+volumes:
+  families:

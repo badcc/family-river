@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Puts the GitHub token you just copied into .env, and tells you if it works. It never shows it. (Mac only: it reads the clipboard.)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+token=$(pbpaste | tr -d '[:space:]')
+[[ $token =~ ^github_pat_[A-Za-z0-9_]{40,}$ ]] || { echo "What you copied last isn't a fine-grained GitHub token (they start with github_pat_). Nothing was changed."; exit 1; }
+grep -q '^GITHUB_TOKEN=' .env || { echo ".env has no GITHUB_TOKEN= line. Copy .env.example to .env first."; exit 1; }
+
+new=$(mktemp .env.XXXXXX) && trap 'rm -f "$new"' EXIT           # only you can read it
+while IFS= read -r line || [[ -n $line ]]; do
+  [[ $line == GITHUB_TOKEN=* ]] && line="GITHUB_TOKEN=$token"
+  printf '%s\n' "$line"
+done < .env > "$new"
+mv "$new" .env && echo "Saved in .env."
+
+for repo in $(sed -n 's/^FAMILIES=//p' .env | tr -d '"' | tr ' ' '\n' | sed 's/.*=//'); do
+  for part in contents issues; do
+    status=$(printf 'header = "Authorization: Bearer %s"\n' "$token" | curl -s -o /dev/null -w '%{http_code}' -K - "https://api.github.com/repos/$repo/$part" || true)
+    case $status in 200) echo "$repo: can open $part" ;; 404) [[ $part == contents ]] && echo "$repo: no access yet, or the repository is still empty" || echo "$repo: no access to $part" ;; *) echo "$repo: no access to $part ($status)" ;; esac
+  done
+done

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Puts the website on the server. The families' files aren't in it: the server fetches them from GitHub every minute.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+set -a && . ./.env && set +a
+: "${GITHUB_TOKEN:?is empty in .env}" "${SERVER:?is empty in .env}"
+
+npm ci --silent && npm test --silent > /dev/null
+rsync -az --delete --delete-excluded --exclude .git --exclude node_modules --exclude example --exclude test ./ "$SERVER:/opt/family-river/"
+ssh "$SERVER" 'cd /opt/family-river && chmod 600 .env && docker compose build --quiet --pull && docker compose up -d --remove-orphans && docker image prune --force'

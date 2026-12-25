@@ -1,0 +1,11 @@
+{
+  "title": "Example family river",
+  "origins": [
+    {"key": "iceland", "name": "Iceland"},
+    {"key": "chile", "name": "Chile", "home": true}
+  ],
+  "arrivals": {
+    "heading": "Coming to Chile",
+    "note": "Ship: reached Chile, paler when less certain."
+  }
+}

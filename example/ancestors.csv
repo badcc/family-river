@@ -1,0 +1,8 @@
+Ahnentafel,Relation,Name / Title,Same As,Called,Born,Died,Married,Origin,Status,Confidence,Summary,Warming Evidence Needed,Note
+1,Subject,Nora Example,,,,,,,living,high,Living.,,
+2,Father,Peter Example,,,1950,,,chile,living,high,Living.,,
+3,Mother,Elín Jónsdóttir,,,1953,,,iceland,living,high,Living.,,
+4,Paternal grandfather,Samuel Example,,Sam,1921,1990,1948,chile,complete,high,"Baker in Valparaíso. His shop is in the 1950 directory.",,
+5,Paternal grandmother,Clara Rojas,,,about 1924,2001,1948,,partial,medium,"Her age at the wedding in 1948 gives a birth year of about 1924.",Her baptism would settle the year.,
+6,Maternal grandfather,Jón Hallsson,,,1919,1988,1946,iceland,complete,high,"Carpenter. Came to Valparaíso in 1947.",,
+7,Maternal grandmother,Wife of Jón Hallsson,,,,,1946,,cold,unverified,Not named in any record found so far.,The 1946 marriage entry at Akureyri.,The passenger list says married but gives no name

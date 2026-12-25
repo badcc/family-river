@@ -1,0 +1,20 @@
+{
+  "name": "family-river",
+  "version": "1.0.0",
+  "description": "Draws a family tree as a river, a map and a set of stories, from plain files",
+  "license": "MIT",
+  "type": "module",
+  "bin": "cli.mjs",
+  "files": ["*.mjs", "src/read.js", "dist"],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepare": "node build.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=22" },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}
