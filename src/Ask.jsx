@@ -76,7 +76,7 @@ export function Ask() {
       <div className="paper">
         <button className="shut" aria-label="Close" onClick={close}>×</button>
         <h2 id="ask">Add or fix something</h2>
-        <p>Tell us what you know, what is wrong, or what you’d like to find out. An assistant, not a person, looks into it, changes the pages and answers here. Everyone who can open this tree can read what you send.</p>
+        <p>Tell us what you know, what is wrong, or what you’d like to find out. An assistant, not a person, looks into it, changes the pages and answers here. Only people with your password, and whoever looks after this site, can read it here.</p>
         <Write about={about} onSent={async n => { setSent(n); await refresh(); }} />
         {list?.trouble && <p role="alert">{list.trouble}</p>}
         {wrong && <p className="sub">{wrong}</p>}

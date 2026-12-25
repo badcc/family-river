@@ -1,5 +1,6 @@
 // What people ask for on the website. Each request is an issue in the family's repository, and every message is a comment.
-// GitHub keeps all of it, and the workflow there does the work.
+// GitHub keeps all of it, and the workflow there does the work. Here, everyone sees only what was sent with their own login, and the
+// owner sees everything.
 import { execFile } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createWriteStream, existsSync, mkdirSync, readdirSync, rmSync, statSync, statfsSync } from 'node:fs';
@@ -13,6 +14,8 @@ const MAX_MB = 50, MAX_FILES = 20, SEEN = 10_000;
 export class Refused extends Error {}                          // its message is shown to the person
 const refuse = message => { throw new Refused(message); };
 
+const mayRead = ({ login, owner }, first) => owner || (!!login && first.login === login);   // user, and the message that a request began with
+
 const line = (text, max) => String(text ?? '').replace(/[\s*[\]()<>`]+/g, ' ').trim().slice(0, max);
 
 export function requests({ repo, folder, home, incoming }) {
@@ -20,7 +23,7 @@ export function requests({ repo, folder, home, incoming }) {
   let seen, seenAt = 0;
   const forget = () => { seenAt = 0; };
 
-  async function list() {
+  async function list(user) {
     if (Date.now() - seenAt > SEEN) {
       seenAt = Date.now();
       seen = Promise.all([api(`${repo}/issues?state=all&per_page=30`), api(`${repo}/issues/comments?sort=created&direction=desc&per_page=100`)]);
@@ -29,9 +32,10 @@ export function requests({ repo, folder, home, incoming }) {
     const [issues, comments] = await seen, out = [];
     for (const issue of issues) if (!issue.pull_request) {
       const own = comments.filter(c => c.issue_url.endsWith(`/issues/${issue.number}`)).reverse(), messages = [issue, ...own].map(readMessage), last = messages.at(-1);
+      if (!mayRead(user, messages[0])) continue;
       const change = messages.findLastIndex(m => m.changed), undone = change >= 0 && messages.slice(change).some(m => m.undone);
       const live = change >= 0 && !undone && await contains(folder, messages[change].changed);
-      out.push({ n: issue.number, messages: messages.map(({ changed, undone, ...m }) => m), changed: change >= 0, live, undone, working: last.who !== null });
+      out.push({ n: issue.number, messages: messages.map(({ changed, undone, login, ...m }) => m), changed: change >= 0, live, undone, working: last.who !== null });
     }
     return out;
   }
@@ -62,12 +66,14 @@ export function requests({ repo, folder, home, incoming }) {
     return { branch, files: [...entries.keys()] };
   }
 
-  async function send({ text, name, about, link, files = [] }, n) {
-    const message = { text: String(text ?? '').trim(), name: line(name, 40), about: line(about, 100), link: /^#[a-z0-9-]{0,40}$/.test(link) ? home + link : home };
+  /* from is the view it was sent from, such as a-4/, so that its link opens for whoever sent it */
+  async function send(user, from, { text, name, about, link, files = [] }, n) {
+    const message = { text: String(text ?? '').trim(), name: line(name, 40), login: user.login, about: line(about, 100), link: home + from + (/^#[a-z0-9-]{0,40}$/.test(link) ? link : '') };
     if (!message.name) refuse('Please add your first name.');
     if (!message.text && !files.length) refuse('Please write something, or add a file.');
     if (message.text.length > 20_000) refuse('That is too long for one message. Please send it as a file.');
     if (!Array.isArray(files) || files.length > MAX_FILES) refuse(`Please send at most ${MAX_FILES} files at a time.`);
+    if (n && !mayRead(user, readMessage(await api(`${repo}/issues/${n}`)))) refuse('That request can’t be found.');
     const kept = files.length ? await keep(files.map(String)) : {}, body = writeMessage({ ...message, text: message.text || 'See the files.', files: kept.files }, repo, kept.branch);
     if (n) await api(`${repo}/issues/${n}/comments`, { body });
     else ({ number: n } = await api(`${repo}/issues`, { title: quiet(`${message.name}: ${line(message.text, 60) || kept.files.join(', ').slice(0, 60)}`), body }));

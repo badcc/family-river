@@ -18,17 +18,18 @@ export async function api(path, body, method = body ? 'POST' : 'GET') {
   return r.json();
 }
 
-/* Messages. One from the website is "**Sue** on the website, about [story 7](link):", then what Sue wrote, then the files. */
-const HEAD = /^\*\*(.+?)\*\* on the website(?:, about \[(.*?)\]\((.*?)\))?:\n\n/, FILES = /\n\nFiles: (.*)$/, DONE = /\n*(Changed|Undone) in ([0-9a-f]{40})\.\s*$/;
+/* Messages. One from the website is "**Sue** (signed in as cousins) on the website, about [story 7](link):", then what Sue wrote, then
+   the files. Sue is whatever they typed. Who is signed in comes from the login, and decides who may read it. */
+const HEAD = /^\*\*(.+?)\*\*(?: \(signed in as (\S+)\))? on the website(?:, about \[(.*?)\]\((.*?)\))?:\n\n/, FILES = /\n\nFiles: (.*)$/, DONE = /\n*(Changed|Undone) in ([0-9a-f]{40})\.\s*$/;
 export const quiet = text => text.replace(/@(?=\w)/g, '@\u200b');   // GitHub would write to whoever has that name
 export const clean = text => text.replace(/\b(Changed|Undone) in (?=[0-9a-f]{40})/g, '$1: ');   // only the workflow may end a message like that
-export function writeMessage({ name, about, link, text, files = [] }, repo, branch) {
-  return quiet(`**${name}** on the website${about ? `, about [${about}](${link})` : ''}:\n\n${text}`)
+export function writeMessage({ name, login, about, link, text, files = [] }, repo, branch) {
+  return quiet(`**${name}**${login ? ` (signed in as ${login})` : ''} on the website${about ? `, about [${about}](${link})` : ''}:\n\n${text}`)
     + (files.length ? `\n\nFiles: ${files.map(f => `[${f}](${GITHUB}/${repo}/blob/${branch}/${encodeURIComponent(f)})`).join(', ')}` : '');
 }
 export function readMessage({ user, body, created_at: when }) {   // who is null for the assistant
   const all = (body || '').replace(/\r\n/g, '\n'), bot = user.type === 'Bot', head = !bot && all.match(HEAD), files = head && all.match(FILES), done = bot && all.match(DONE);
-  return { who: bot ? null : head?.[1] || user.login, about: head?.[2], when, files: files ? [...files[1].matchAll(/\[(.*?)\]\(/g)].map(m => m[1]) : [],
+  return { who: bot ? null : head?.[1] || user.login, login: head?.[2]?.replaceAll('\u200b', ''), about: head?.[3], when, files: files ? [...files[1].matchAll(/\[(.*?)\]\(/g)].map(m => m[1]) : [],
     text: all.trim() === '/undo' ? 'Please undo this.' : all.replace(head ? HEAD : '', '').replace(head ? FILES : bot ? DONE : '', '').trim(),
     ...(done && { [done[1].toLowerCase()]: done[2] }) };
 }

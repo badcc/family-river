@@ -39,15 +39,14 @@ Every person also has an address of their own: `/trees/one/a-4/` is the family a
 
 - A text appears only if everyone it links to, as in A-5, is in the view. It can't tell when a text names someone without the number, so read a view before you send it.
 - People on the way down have their names, dates and places, but no texts.
-- There is no box for requests.
 - If cousins married and a line goes on outside the view, there is no such view.
 
 A new version that fails the checks isn't shown. The site keeps the one before it and tells `OWNER`.
 
 ## How a request travels
 
-1. Someone writes in the box. It becomes an issue in the family's repository. Their files go to a branch of their own, `uploads/…`.
-2. The workflow gives the issue to an AI on a machine that can read the repository but not change it.
+1. Someone writes in the box, on the whole family or on a view from one person. On the website, only `OWNER` and people with the same `X-User` can read it and the answers. It becomes an issue in the family's repository. Their files go to a branch of their own, `uploads/…`.
+2. The workflow gives the issue to an AI on a machine that can read the repository but not change it. The AI reads the whole family, so an answer can mention people outside the view.
 3. A second machine, without an AI, accepts only documents and evidence, checks them, saves them as a commit and answers.
 4. The website picks up the commit within a minute. `/undo` as a comment takes it back, and so does the button on the website.
 

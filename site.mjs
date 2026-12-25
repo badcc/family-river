@@ -49,12 +49,13 @@ async function json(req) {
   let text = ''; for await (const chunk of req.setEncoding('utf8')) if ((text += chunk).length > 1e5) throw new Refused('That is too long. Please send it as a file.');
   try { const v = JSON.parse(text); if (v && typeof v === 'object') return v; } catch { /* below */ } throw new Refused('That did not arrive in one piece. Please try again.');
 }
-async function handleRequests(req, f, [first, second], owner) {
-  if (req.method === 'GET' && !first) return { requests: await f.list(), owner, trouble: owner ? f.trouble : '' };
+async function handleRequests(req, f, from, [first, second]) {
+  const login = req.headers['x-user'] || '', owner = !!OWNER && login === OWNER, user = { login, owner };
+  if (req.method === 'GET' && !first) return { requests: await f.list(user), owner, trouble: owner ? f.trouble : '' };
   if (req.method !== 'POST' || req.headers['sec-fetch-site'] !== 'same-origin') throw new Refused('That is not possible from here.');   // another site can't send in someone's name
   if (first === 'files' && second) return f.receive(req, second);
-  if (!first) return f.send(await json(req));
-  if (/^\d+$/.test(first) && !second) return f.send(await json(req), +first);
+  if (!first) return f.send(user, from, await json(req));
+  if (/^\d+$/.test(first) && !second) return f.send(user, from, await json(req), +first);
   if (/^\d+$/.test(first) && second === 'undo' && owner) return f.undo(+first);
   throw new Refused('That is not possible from here.');
 }
@@ -66,8 +67,9 @@ createServer(async (req, res) => {
   if (!f || !rest.length) return f ? res.writeHead(302, { Location: f.home }).end() : reply(res, 404, 'Not found');
   if (!existsSync(join(f.folder, 'ancestors.csv'))) return reply(res, 503, 'Fetching the family from GitHub. Try again in a minute.');
   try {
-    if (rest[0] !== 'requests') return serveFamily(req, res, f.folder, rest.join('/'), HEAD + (rest[0] ? '' : '<meta name="requests">'));   // requests are about the whole family, so a view from one person has none
-    reply(res, 200, JSON.stringify(await handleRequests(req, f, rest.slice(1), !!OWNER && req.headers['x-user'] === OWNER)), 'application/json');
+    const from = /^a-[1-9]\d*$/.test(rest[0]) ? `${rest[0]}/` : '', [what, ...more] = from ? rest.slice(1) : rest;
+    if (what !== 'requests') return serveFamily(req, res, f.folder, rest.join('/'), `${HEAD}<meta name="requests">`);
+    reply(res, 200, JSON.stringify(await handleRequests(req, f, from, more)), 'application/json');
   } catch (e) {
     if (!(e instanceof Refused)) console.error(`${f.name}: ${e.message}`);
     if (!res.headersSent) reply(res, e instanceof Refused ? 400 : 502, JSON.stringify({ error: e instanceof Refused ? e.message : 'GitHub did not answer. Please try again in a minute.' }), 'application/json');

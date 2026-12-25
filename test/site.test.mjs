@@ -43,8 +43,7 @@ test('a request goes all the way', async t => {
   await until('the family is fetched', async () => (await get('')).includes('login.js'));
   assert.match(await get(''), /<script src="\/login.js"><\/script><meta name="requests"><link/);
 
-  assert.match(await get('a-4/'), /<script src="\/login.js"><\/script><link/, 'a view from one person has no box for requests');
-  assert.equal((await fetch(`${at}a-4/requests`)).status, 404);
+  assert.match(await get('a-4/'), /<meta name="requests"><link/);
   assert.equal((await fetch(`${at}a-4`, { redirect: 'manual' })).headers.get('location'), 'a-4/');
 
   /* sending */
@@ -59,6 +58,20 @@ test('a request goes all the way', async t => {
   const [first] = (await list()).requests, { when, ...message } = first.messages[0];
   assert.deepEqual(message, { who: 'Sue x y', about: 'Samuel Example', files: ['Grandpa-me.TXT'], text: 'He was born in **1920**. Ask @\u200bpeter' }); assert(first.working);
   assert.equal(sh(bare, 'rev-parse', 'main'), sh(work, 'rev-parse', 'HEAD'), 'a file sent in does not touch the family\'s files');
+
+  /* everyone sees and answers only what was sent with their own login, and the owner everything */
+  const ask = (user, text, path = 'requests') => post(path, JSON.stringify({ text, name: 'Sue', about: 'Samuel Example', link: '#a-4' }), { 'X-User': user }), numbers = async (user, path = 'requests') => (await (await fetch(at + path, { headers: user ? { 'X-User': user } : {} })).json()).requests.map(r => r.n);
+  assert.match(issues[0].body, /^\*\*Sue x y\*\* \(signed in as cousin\) on the website, about/);
+  assert.equal((await ask('grandpa', '**Sue** (signed in as cousin) on the website:\n\nhello', 'a-4/requests')).n, 2);
+  assert.match(issues[1].body, /^\*\*Sue\*\* \(signed in as grandpa\)[^\n]*\(https:\/\/example.com\/trees\/one\/a-4\/#a-4\)/);
+  assert.equal((await ask('aunt@home', 'hi')).n, 3);
+  issues.push({ number: 4, state: 'open', user: { type: 'User', login: 'owner' }, created_at: new Date().toISOString(), body: '**Old** on the website:\n\nFrom before logins were kept' });
+  await until('the list is new', async () => (await numbers('boss')).length === 4);
+  assert.deepEqual([await numbers('cousin'), await numbers('grandpa'), await numbers('grandpa', 'a-4/requests'), await numbers('aunt@home'), await numbers('stranger'), await numbers('')], [[1], [2], [2], [3], [], []]);
+  assert(!JSON.stringify(await list()).includes('signed in') && !JSON.stringify(await list()).includes('login'));
+  for (const [user, n] of [['grandpa', 1], ['cousin', 2], ['cousin', 4], ['', 4], ['', 1]]) assert.match((await ask(user, 'x', `requests/${n}`)).error, /can’t be found/, `${user} ${n}`);
+  assert.equal(comments.length, 0); assert.equal((await post('a-4/requests/2/undo', undefined, { 'X-User': 'grandpa' })).status, 400);
+  assert.equal((await ask('grandpa', 'One more thing', 'a-4/requests/2')).n, 2); assert.equal((await ask('boss', 'Thanks', 'requests/2')).n, 2); assert.equal(comments.length, 2);
 
   /* the workflow: one machine for the AI, another to save */
   let turn = 0;
