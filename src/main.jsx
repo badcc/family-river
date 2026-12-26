@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ALL, ARRIVALS, CROSSINGS, MODES, P, STORIES, WORLD, called, dates, real } from './data.js';
+import { ALL, ARRIVALS, CROSSINGS, MODES, P, STORIES, UPDATED, WORLD, called, dates, real } from './data.js';
 import { useRoute } from './hooks.js';
 import { mountMap } from './map.js';
 import { Ask, CAN_ASK } from './Ask.jsx';
@@ -48,7 +48,10 @@ function App() {
   const who = P.has(n) ? real(n) : view === 'river' ? 1 : undefined, onMap = view === 'map' && !!WORLD, tab = (name, href, on) => <a href={href} aria-current={on ? 'page' : undefined}>{name}</a>;
   return <>
     <header className="bar">
-      <h1>{document.title}</h1>
+      <div className="masthead">
+        <h1>{document.title}</h1>
+        {UPDATED && <time dateTime={UPDATED.toISOString()} title={UPDATED.toLocaleString('en-US', { dateStyle: 'full', timeStyle: 'short' })}>Updated {UPDATED.toLocaleDateString('en-US', { dateStyle: 'medium' })}</time>}
+      </div>
       <nav className="tabs" aria-label="View">{tab('River', '#river', view === 'river')}{WORLD && tab('Map', '#map', view === 'map')}{STORIES.length > 0 && tab('Stories', '#stories', view === 'stories')}</nav>
       {view === 'stories' ? story && <a className="contents" href="#stories">All stories</a> : <Key {...paint} set={setPaint} />}
       {CAN_ASK && <Ask />}

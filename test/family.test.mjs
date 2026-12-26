@@ -5,7 +5,7 @@ import { createServer, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
-import { check } from '../check.mjs';
+import { check, lastChange } from '../check.mjs';
 import { partsOf, reply, serveFamily } from '../serve.mjs';
 import { view } from '../view.mjs';
 
@@ -77,6 +77,13 @@ test('a view from one person has them, everyone above and the way down, and no w
 test('a view that a line leaves, because cousins married, is refused', () => {
   const { data, errors } = check(family((d, swap) => swap('ancestors.csv', '7,Maternal grandmother,Wife of Jón Hallsson,,', '7,Maternal grandmother,Wife of Jón Hallsson,5,')));
   assert.deepEqual(errors, []); assert.equal(view(data, 3), null); assert.equal(view(data, 6).people.length, 3); assert.equal(view(data, 1).people.length, 7);
+});
+
+test('the page says when what it shows last changed, not the instructions beside it', () => {
+  const dir = family(() => {}); assert.equal(lastChange(dir), undefined);
+  const commit = date => { for (const args of [['init', '-q'], ['add', '-A'], ['-c', 'user.name=t', '-c', 'user.email=t@example.com', 'commit', '-qm', 'x']]) execFileSync('git', ['-C', dir, ...args], { env: { ...process.env, GIT_COMMITTER_DATE: date } }); };
+  commit('2020-01-02T03:04:05Z'); writeFileSync(join(dir, 'AGENTS.md'), 'x'); commit('2021-01-02T03:04:05Z');
+  assert.equal(Date.parse(lastChange(dir)), Date.parse('2020-01-02T03:04:05Z'));
 });
 
 test('only what the page shows is served, and one family or view never opens another', async t => {

@@ -6,6 +6,7 @@ async function load() {
 }
 export const [DATA, WORLD] = await load().catch(e => { document.getElementById('root').textContent = `This family can't be shown. ${e.message}`; throw e; });
 document.title = DATA.title;
+export const UPDATED = DATA.updated && new Date(DATA.updated);
 
 export const P = new Map(DATA.people.map(p => [p.n, p])), ALL = [...P.values()], ME = P.get(1);
 export const STORIES = DATA.stories, CROSSINGS = DATA.crossings, PLACES = DATA.places, BORDERS = DATA.borders;

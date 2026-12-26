@@ -5,7 +5,7 @@ import { createReadStream, existsSync, readFileSync, realpathSync, statSync } fr
 import { extname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { read } from './src/read.js';
-import { readFamily } from './check.mjs';
+import { lastChange, readFamily } from './check.mjs';
 import { view } from './view.mjs';
 
 const DIST = fileURLToPath(new URL('dist/', import.meta.url)), APP = ['app.js', 'app.css', 'world.json'];
@@ -46,7 +46,7 @@ export function serveFamily(req, res, folder, path, head = '') {
   else if (path === 'family.json' || path.startsWith('evidence/')) {
     const { data: all, errors } = read(readFamily(folder)); if (!all) return reply(res, 500, errors.join('\n'));
     const data = who ? view(all, +who) : all; if (!data) return reply(res, 404, `There is no view from A-${who}.`);
-    if (path === 'family.json') return sendJson(req, res, data);
+    if (path === 'family.json') return sendJson(req, res, { ...data, updated: lastChange(folder) });
     if (evidenceOn(data).has(path)) file = join(folder, path);
   }
   if (!file || !existsSync(file)) return reply(res, 404, 'Not found');

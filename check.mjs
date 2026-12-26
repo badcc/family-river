@@ -17,6 +17,11 @@ export function readFamily(folder) {
   return files;
 }
 
+/* When those files last changed, or nothing if the folder isn't kept in git. */
+export function lastChange(folder) {
+  try { return execFileSync('git', ['-C', folder, 'log', '-1', '--format=%cI', '--', ...NEEDED, ...OPTIONAL], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() || undefined; } catch { return undefined; }
+}
+
 /* Every evidence file that the family's files mention, as written in their links. */
 export const evidenceIn = files => new Set(Object.values(files).flatMap(t => [...t.matchAll(/\]\((evidence\/(?:[^\s()]|\([^\s()]*\))+)\)/g)].map(m => { try { return decodeURI(m[1]); } catch { return m[1]; } })));
 
